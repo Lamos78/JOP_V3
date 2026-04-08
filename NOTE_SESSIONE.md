@@ -21,15 +21,7 @@ RIFERIMENTO:
 
 STATO ATTUALE:
 - Progetto Android creato, Gradle sync verde ✅
-- Gemini ha generato i file .kt skeleton ma li ha posizionati 
-  nella root di JOP_V3 invece che in 
-  app/src/main/java/com/luigi/jewelprov3/
-
-PROBLEMA DA RISOLVERE:
-Spostare o ricreare i file .kt nella struttura corretta secondo 
-la Sezione 1 del system prompt, mantenendo la gerarchia:
-data/ → domain/ → ui/ → util/
-Nessuna logica ancora, solo package declaration + TODO comments.
+-
 
 REGOLE SEMPRE ATTIVE:
 - Il cliente non vede mai costi interni, cipher, o margini

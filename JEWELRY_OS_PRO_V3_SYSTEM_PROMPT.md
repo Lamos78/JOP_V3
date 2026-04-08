@@ -133,6 +133,29 @@ Provide a toggle in Settings to round final prices to one of:
 - **.05** (soft rounding)
 - **.09** (psychological pricing)
 
+### 2.6 Titolo — Conversione UI / Logica interna
+
+The operator always inputs and reads `Titolo` as parts per thousand 
+(e.g. **750**, **585**, **375**) — standard jewelry industry notation.
+
+Internally, `GoldCalculator` receives the decimal equivalent:
+
+| UI Input (operator) | Internal value (calculator) |
+|---|---|
+| 750 | 0.750 |
+| 585 | 0.585 |
+| 375 | 0.375 |
+
+**Conversion rule:** apply in the ViewModel, never in the UI layer 
+and never in GoldCalculator itself.
+
+```kotlin
+val titolo = uiTitoloInput.toDouble() / 1000.0
+```
+
+GoldCalculator always receives the decimal value. 
+This keeps the formula clean and the UI natural for the operator.
+
 ---
 
 ## 3. BRAND CATALOG
