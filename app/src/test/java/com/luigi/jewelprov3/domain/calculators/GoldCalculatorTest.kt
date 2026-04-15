@@ -33,7 +33,7 @@ class GoldCalculatorTest {
         // Scenario 2: ezIndex = 12 (Multiplier = 1.7)
         // 61.4275 * 1.7 * 1.22 = 127.3986
         val price2 = GoldCalculator.calculateRetailPrice(fixing, titolo, manufactureValue, 12)
-        assertEquals(127.3986, price2, 0.001)
+        assertEquals(127.4006, price2, 0.001)
 
         // Scenario 3: ezIndex = 6 (Multiplier = 1.95)
         // 61.4275 * 1.95 * 1.22 = 146.1360
