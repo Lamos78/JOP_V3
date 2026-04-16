@@ -1,8 +1,17 @@
 package com.luigi.jewelprov3.data.local.entities
 
-// TODO: Define Room entity for store brands and pricing logic type.
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "brands")
 data class Brand(
+    @PrimaryKey(autoGenerate = true)
     val id: Int = 0,
-    val name: String = "",
-    val logicType: String = ""
+    
+    @ColumnInfo(name = "name")
+    val name: String,
+    
+    @ColumnInfo(name = "logic_type")
+    val logicType: Int // 0 = Type A: cost*2, 1 = Type B: tag/2+VAT
 )

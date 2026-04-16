@@ -1,9 +1,20 @@
 package com.luigi.jewelprov3.data.local.entities
 
-// TODO: Define Room entity for battery sales ledger.
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "battery_sales")
 data class BatterySale(
+    @PrimaryKey(autoGenerate = true)
     val id: Int = 0,
-    val model: String = "",
-    val price: Double = 10.0,
-    val timestamp: Long = 0L
+
+    @ColumnInfo(name = "model")
+    val model: String,
+
+    @ColumnInfo(name = "sale_date")
+    val saleDate: Long, // timestamp in milliseconds
+
+    @ColumnInfo(name = "price")
+    val price: Double = 10.0 // always 10.0, stored for historical accuracy
 )
