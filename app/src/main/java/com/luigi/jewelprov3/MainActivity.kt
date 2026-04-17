@@ -1,8 +1,150 @@
 package com.luigi.jewelprov3
 
+import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.luigi.jewelprov3.ui.screens.GoldScreen
+import com.luigi.jewelprov3.ui.theme.JewelProV3Theme
 
-// TODO: Implement MainActivity with adaptive navigation (Tablet vs Smartphone) - Reference: Section 1 & 7.1
 class MainActivity : ComponentActivity() {
-    // Entry point with adaptive navigation
+    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            JewelProV3Theme {
+                val windowSizeClass = calculateWindowSizeClass(this)
+                val navController = rememberNavController()
+                val isExpanded = windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded
+
+                MainScreen(navController, isExpanded)
+            }
+        }
+    }
+}
+
+sealed class Screen(val route: String, val label: String, val icon: ImageVector) {
+    object Oro : Screen("oro", "Oro", Icons.Default.Star)
+    object Diamanti : Screen("diamanti", "Diamanti", Icons.Default.Favorite)
+    object Laser : Screen("laser", "Laser", Icons.Default.Build)
+    object Batterie : Screen("batterie", "Batterie", Icons.Default.ShoppingCart)
+    object Admin : Screen("admin", "Admin", Icons.Default.Settings)
+}
+
+@Composable
+fun MainScreen(navController: NavHostController, isExpanded: Boolean) {
+    val items = listOf(Screen.Oro, Screen.Diamanti, Screen.Laser, Screen.Batterie)
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
+
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
+    ) {
+        if (isExpanded) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                NavigationRail(
+                    header = {
+                        Icon(
+                            imageVector = Icons.Default.Home,
+                            contentDescription = "Logo",
+                            modifier = Modifier
+                                .padding(vertical = 24.dp)
+                                .pointerInput(Unit) {
+                                    detectTapGestures(
+                                        onLongPress = {
+                                            navController.navigate(Screen.Admin.route)
+                                        }
+                                    )
+                                },
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    },
+                    containerColor = MaterialTheme.colorScheme.surface
+                ) {
+                    items.forEach { screen ->
+                        NavigationRailItem(
+                            icon = { Icon(screen.icon, contentDescription = screen.label) },
+                            label = { Text(screen.label) },
+                            selected = currentRoute == screen.route,
+                            onClick = {
+                                navController.navigate(screen.route) {
+                                    popUpTo(navController.graph.startDestinationId) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            }
+                        )
+                    }
+                }
+                Box(modifier = Modifier.fillMaxSize()) {
+                    NavigationHost(navController)
+                }
+            }
+        } else {
+            Scaffold(
+                bottomBar = {
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                        items.forEach { screen ->
+                            NavigationBarItem(
+                                icon = { Icon(screen.icon, contentDescription = screen.label) },
+                                label = { Text(screen.label) },
+                                selected = currentRoute == screen.route,
+                                onClick = {
+                                    navController.navigate(screen.route) {
+                                        popUpTo(navController.graph.startDestinationId) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+            ) { padding ->
+                Box(modifier = Modifier.padding(padding)) {
+                    NavigationHost(navController)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun NavigationHost(navController: NavHostController) {
+    NavHost(navController, startDestination = Screen.Oro.route) {
+        composable(Screen.Oro.route) { GoldScreen() }
+        composable(Screen.Diamanti.route) { PlaceholderScreen("Diamanti") }
+        composable(Screen.Laser.route) { PlaceholderScreen("Laser") }
+        composable(Screen.Batterie.route) { PlaceholderScreen("Batterie") }
+        composable(Screen.Admin.route) { PlaceholderScreen("Admin Panel") }
+    }
+}
+
+@Composable
+fun PlaceholderScreen(name: String) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
+    ) {
+        Text(text = name, style = MaterialTheme.typography.displayLarge)
+    }
 }
