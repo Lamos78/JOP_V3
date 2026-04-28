@@ -21,6 +21,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.luigi.jewelprov3.ui.screens.AdminScreen
+import com.luigi.jewelprov3.ui.screens.DiamondScreen
 import com.luigi.jewelprov3.ui.screens.GoldScreen
 import com.luigi.jewelprov3.ui.theme.JewelProV3Theme
 
@@ -131,10 +133,10 @@ fun MainScreen(navController: NavHostController, isExpanded: Boolean) {
 fun NavigationHost(navController: NavHostController) {
     NavHost(navController, startDestination = Screen.Oro.route) {
         composable(Screen.Oro.route) { GoldScreen() }
-        composable(Screen.Diamanti.route) { PlaceholderScreen("Diamanti") }
+        composable(Screen.Diamanti.route) { DiamondScreen() }
         composable(Screen.Laser.route) { PlaceholderScreen("Laser") }
         composable(Screen.Batterie.route) { PlaceholderScreen("Batterie") }
-        composable(Screen.Admin.route) { PlaceholderScreen("Admin Panel") }
+        composable(Screen.Admin.route) { AdminScreen(onBack = { navController.popBackStack() }) }
     }
 }
 

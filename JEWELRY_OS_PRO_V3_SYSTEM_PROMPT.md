@@ -215,6 +215,30 @@ Offline image processing tool for previewing laser engravings.
 3. **Text overlay**: use Compose `Canvas` to draw operator-defined text (Script or Serif font) over the dithered Bitmap before export.
 4. **Export**: share the final image via `ShareIntent` (WhatsApp compatible).
 
+### 5.3 Font Management (Laser Screen)
+
+The app supports two font sources:
+
+**Built-in fonts** (included in APK):
+Stored in res/font/. Initial set:
+- font_tecnico.ttf (Roboto Mono or similar monospaced)
+- font_elegante.ttf (Playfair Display or similar serif)
+- font_moderno.ttf (Oswald or similar sans-serif narrow)
+
+**User-installed fonts** (loaded at runtime):
+- The operator can add .ttf or .otf files to a dedicated 
+  folder on the tablet: /sdcard/JewelProV3/fonts/
+- On LaserScreen launch, the app scans this folder using 
+  File(fontsDir).listFiles() and loads available fonts 
+  with Typeface.createFromFile()
+- User fonts appear in the font selector alongside 
+  built-in fonts, identified by their filename
+- Requires READ_EXTERNAL_STORAGE or READ_MEDIA_VISUAL_USER_SELECTED
+  permission depending on Android version
+
+This allows the operator to add any licensed .ttf/.otf 
+font without updating the APK.
+
 ---
 
 ## 6. ADMIN DASHBOARD (HIDDEN)
