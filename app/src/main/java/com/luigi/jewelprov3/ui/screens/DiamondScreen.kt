@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -26,8 +27,13 @@ fun DiamondScreen() {
     var resultWeight by remember { mutableDoubleStateOf(0.0) }
     var hasCalculated by remember { mutableStateOf(false) }
 
-    // Placeholder ratio: 3.78f pixels/mm for now
-    val pixelsPerMm = 3.78f
+    // Calibration ratio
+    var pixelsPerMm by remember { mutableFloatStateOf(3.78f) }
+    val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        pixelsPerMm = com.luigi.jewelprov3.util.DpiCalibration.loadCalibration(context)
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize()
@@ -146,7 +152,7 @@ fun DiamondScreen() {
                     
                     // Calibration note
                     Text(
-                        text = "Calibrazione DPI non ancora configurata",
+                        text = "Calibrazione: ${String.format(Locale.US, "%.2f", pixelsPerMm)} px/mm",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
                     )

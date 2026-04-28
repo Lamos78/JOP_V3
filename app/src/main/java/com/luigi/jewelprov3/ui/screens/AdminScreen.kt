@@ -1,5 +1,6 @@
 package com.luigi.jewelprov3.ui.screens
 
+import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,20 +20,27 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.luigi.jewelprov3.data.local.entities.FixedCost
 import com.luigi.jewelprov3.ui.theme.TiffanyBlue
 import com.luigi.jewelprov3.ui.viewmodels.MainViewModel
+import com.luigi.jewelprov3.util.BackupManager
+import com.luigi.jewelprov3.util.CsvExporter
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminScreen(
     onBack: () -> Unit,
+    onNavigateToCalibration: () -> Unit,
     viewModel: MainViewModel = viewModel()
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val allCosts by viewModel.allCosts.collectAsState()
+    val allSales by viewModel.allSales.collectAsState()
     val totalCosts by viewModel.totalCosts.collectAsState()
     val totalRevenue by viewModel.totalRevenue.collectAsState()
     
     var showAddDialog by remember { mutableStateOf(false) }
+    var showPinDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -44,8 +52,24 @@ fun AdminScreen(
                     }
                 },
                 actions = {
+                    Button(onClick = onNavigateToCalibration) {
+                        Text("Calibrazione")
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
                     Button(onClick = { 
-                        Toast.makeText(context, "Export in preparazione", Toast.LENGTH_SHORT).show()
+                        scope.launch {
+                            val uri = CsvExporter.exportData(context, allSales, allCosts)
+                            if (uri != null) {
+                                val intent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/csv"
+                                    putExtra(Intent.EXTRA_STREAM, uri)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(Intent.createChooser(intent, "Esporta CSV"))
+                            } else {
+                                Toast.makeText(context, "Errore durante l'esportazione", Toast.LENGTH_SHORT).show()
+                            }
+                        }
                     }) {
                         Text("Esporta CSV")
                     }
@@ -111,6 +135,37 @@ fun AdminScreen(
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Backup UI
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Button(
+                    onClick = {
+                        scope.launch {
+                            val uri = BackupManager.exportBackup(context, encrypted = false)
+                            if (uri != null) {
+                                shareFile(context, uri, "application/x-sqlite3", "Backup Database")
+                            } else {
+                                Toast.makeText(context, "Errore durante il backup", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Backup non cifrato")
+                }
+
+                Button(
+                    onClick = { showPinDialog = true },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Backup cifrato")
+                }
+            }
         }
     }
 
@@ -123,6 +178,58 @@ fun AdminScreen(
             }
         )
     }
+
+    if (showPinDialog) {
+        PinDialog(
+            onDismiss = { showPinDialog = false },
+            onConfirm = { pin ->
+                showPinDialog = false
+                scope.launch {
+                    val uri = BackupManager.exportBackup(context, encrypted = true, pin = pin)
+                    if (uri != null) {
+                        shareFile(context, uri, "application/octet-stream", "Backup Cifrato")
+                    } else {
+                        Toast.makeText(context, "Errore durante il backup cifrato", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        )
+    }
+}
+
+private fun shareFile(context: android.content.Context, uri: android.net.Uri, mimeType: String, title: String) {
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = mimeType
+        putExtra(Intent.EXTRA_STREAM, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(Intent.createChooser(intent, title))
+}
+
+@Composable
+fun PinDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var pin by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Inserisci PIN per cifratura") },
+        text = {
+            OutlinedTextField(
+                value = pin,
+                onValueChange = { pin = it },
+                label = { Text("PIN") },
+                singleLine = true
+            )
+        },
+        confirmButton = {
+            Button(onClick = { if (pin.isNotEmpty()) onConfirm(pin) }) {
+                Text("Conferma")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Annulla") }
+        }
+    )
 }
 
 @Composable

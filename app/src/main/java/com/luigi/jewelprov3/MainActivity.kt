@@ -22,9 +22,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.luigi.jewelprov3.ui.screens.AdminScreen
+import com.luigi.jewelprov3.ui.screens.BatteryScreen
 import com.luigi.jewelprov3.ui.screens.DiamondScreen
 import com.luigi.jewelprov3.ui.screens.GoldScreen
+import com.luigi.jewelprov3.ui.screens.LaserScreen
 import com.luigi.jewelprov3.ui.theme.JewelProV3Theme
+import com.luigi.jewelprov3.util.CalibrationScreen
 
 class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
@@ -48,6 +51,7 @@ sealed class Screen(val route: String, val label: String, val icon: ImageVector)
     object Laser : Screen("laser", "Laser", Icons.Default.Build)
     object Batterie : Screen("batterie", "Batterie", Icons.Default.ShoppingCart)
     object Admin : Screen("admin", "Admin", Icons.Default.Settings)
+    object Calibration : Screen("calibration", "Calibrazione", Icons.Default.Build)
 }
 
 @Composable
@@ -134,9 +138,17 @@ fun NavigationHost(navController: NavHostController) {
     NavHost(navController, startDestination = Screen.Oro.route) {
         composable(Screen.Oro.route) { GoldScreen() }
         composable(Screen.Diamanti.route) { DiamondScreen() }
-        composable(Screen.Laser.route) { PlaceholderScreen("Laser") }
-        composable(Screen.Batterie.route) { PlaceholderScreen("Batterie") }
-        composable(Screen.Admin.route) { AdminScreen(onBack = { navController.popBackStack() }) }
+        composable(Screen.Laser.route) { LaserScreen() }
+        composable(Screen.Batterie.route) { BatteryScreen() }
+        composable(Screen.Admin.route) { 
+            AdminScreen(
+                onBack = { navController.popBackStack() },
+                onNavigateToCalibration = { navController.navigate(Screen.Calibration.route) }
+            ) 
+        }
+        composable(Screen.Calibration.route) {
+            CalibrationScreen(onCalibrationSaved = { navController.popBackStack() })
+        }
     }
 }
 
