@@ -14,6 +14,7 @@ import com.luigi.jewelprov3.domain.calculators.RoundingMode
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -75,5 +76,35 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun getCipherDisplay(amount: Double): String {
         return CipherService.encodeCost(amount)
+    }
+
+    /**
+     * Logs a new battery sale.
+     */
+    fun insertBatterySale(model: String) {
+        viewModelScope.launch {
+            repository.insertSale(
+                BatterySale(
+                    model = model,
+                    saleDate = System.currentTimeMillis(),
+                    price = 10.0
+                )
+            )
+        }
+    }
+
+    /**
+     * Fixed Costs operations
+     */
+    fun insertFixedCost(name: String, amount: Double) {
+        viewModelScope.launch {
+            repository.insertCost(FixedCost(name = name, amount = amount))
+        }
+    }
+
+    fun deleteFixedCost(cost: FixedCost) {
+        viewModelScope.launch {
+            repository.deleteCost(cost)
+        }
     }
 }
