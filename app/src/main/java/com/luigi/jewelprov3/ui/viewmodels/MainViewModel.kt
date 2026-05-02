@@ -11,10 +11,16 @@ import com.luigi.jewelprov3.data.local.entities.FixedCost
 import com.luigi.jewelprov3.domain.calculators.CipherService
 import com.luigi.jewelprov3.domain.calculators.GoldCalculator
 import com.luigi.jewelprov3.domain.calculators.RoundingMode
+import com.luigi.jewelprov3.util.SettingsManager
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+data class GoldPriceResult(
+    val retailPrice: Double,
+    val internalCost: Double
+)
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -25,6 +31,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val allCosts: StateFlow<List<FixedCost>>
     val totalRevenue: StateFlow<Double>
     val totalCosts: StateFlow<Double>
+    val goldFixing: StateFlow<Float>
 
     init {
         val db = AppDatabase.getInstance(application)
@@ -48,6 +55,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         totalCosts = repository.getTotalCosts()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
+
+        goldFixing = SettingsManager.getGoldFixing(application)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0f)
+    }
+
+    fun updateGoldFixing(fixing: Float) {
+        viewModelScope.launch {
+            SettingsManager.saveGoldFixing(getApplication(), fixing)
+        }
     }
 
     /**
@@ -60,22 +76,33 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         manufactureValue: Double,
         ezIndex: Int,
         roundingMode: RoundingMode
-    ): Double {
+    ): GoldPriceResult {
         val titolo = titoloInput / 1000.0
-        val basePrice = GoldCalculator.calculateRetailPrice(
+        
+        // Calculate internal cost BEFORE applying E-Z multiplier and IVA
+        val internalCost = (fixing + 0.57) * titolo + 6.0 + manufactureValue
+        
+        // Calculate retail price with E-Z and IVA
+        val rawPrice = GoldCalculator.calculateRetailPrice(
             fixing = fixing,
             titolo = titolo,
             manufactureValue = manufactureValue,
             ezIndex = ezIndex
         )
-        return GoldCalculator.applyPsychologicalRounding(basePrice, roundingMode)
+        
+        val retailPrice = GoldCalculator.applyPsychologicalRounding(rawPrice, roundingMode)
+        
+        return GoldPriceResult(
+            retailPrice = retailPrice,
+            internalCost = internalCost
+        )
     }
 
     /**
-     * Returns the encoded cipher string for a given cost/amount.
+     * Returns the encoded cipher string for the internal cost.
      */
-    fun getCipherDisplay(amount: Double): String {
-        return CipherService.encodeCost(amount)
+    fun getCipherDisplay(internalCost: Double): String {
+        return CipherService.encodeCost(internalCost)
     }
 
     /**

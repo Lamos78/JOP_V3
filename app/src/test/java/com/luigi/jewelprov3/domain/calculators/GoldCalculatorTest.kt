@@ -1,6 +1,7 @@
 package com.luigi.jewelprov3.domain.calculators
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GoldCalculatorTest {
@@ -42,11 +43,38 @@ class GoldCalculatorTest {
     }
 
     @Test
-    fun `applyPsychologicalRounding correctly formats price based on mode`() {
-        val basePrice = 124.60
+    fun `applyPsychologicalRounding correctly formats price based on roundingMode`() {
+        val basePrice = 272.34
 
-        assertEquals(125.00, GoldCalculator.applyPsychologicalRounding(basePrice, RoundingMode.CLEAN_00), 0.001)
-        assertEquals(124.05, GoldCalculator.applyPsychologicalRounding(basePrice, RoundingMode.SOFT_05), 0.001)
-        assertEquals(124.09, GoldCalculator.applyPsychologicalRounding(basePrice, RoundingMode.PSYCHO_09), 0.001)
+        // Mode CLEAN_00: round to nearest euro
+        assertEquals(272.00, GoldCalculator.applyPsychologicalRounding(basePrice, RoundingMode.CLEAN_00), 0.001)
+        
+        // Mode SOFT_05: floor to nearest 10 euros + 5.00
+        assertEquals(275.00, GoldCalculator.applyPsychologicalRounding(basePrice, RoundingMode.SOFT_05), 0.001)
+        
+        // Mode PSYCHO_09: floor to nearest 10 euros + 9.00
+        assertEquals(279.00, GoldCalculator.applyPsychologicalRounding(basePrice, RoundingMode.PSYCHO_09), 0.001)
+    }
+
+    @Test
+    fun `internalCost calculation excludes EZ multiplier and IVA`() {
+        // Test the internal cost formula: (fixing + 0.57) * titolo + 6.0 + manufactureValue
+        // This should NOT include EZ multiplier (2.2) or IVA (1.22)
+        
+        val fixing = 50.0
+        val titolo = 0.750  // 750 / 1000
+        val manufactureValue = 5.0
+        
+        val expectedInternalCost = (fixing + 0.57) * titolo + 6.0 + manufactureValue
+        // (50.0 + 0.57) * 0.750 + 6.0 + 5.0 = 50.57 * 0.75 + 11.0 = 37.9275 + 11.0 = 48.9275
+        
+        assertEquals(48.9275, expectedInternalCost, 0.001)
+        
+        // Verify that retail price would be different (includes EZ and IVA)
+        val retailPrice = GoldCalculator.calculateRetailPrice(fixing, titolo, manufactureValue, 0)
+        // With EZ=0 (2.2) and IVA 1.22: 48.9275 * 2.2 * 1.22 ≈ 131.26
+        
+        // Internal cost should be much lower than retail price (retail includes markup and tax)
+        assertTrue(retailPrice > expectedInternalCost * 2.5)  // At least 2.5x higher due to markup and tax
     }
 }

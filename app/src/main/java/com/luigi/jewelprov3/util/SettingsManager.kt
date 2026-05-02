@@ -19,6 +19,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.luigi.jewelprov3.ui.theme.TiffanyBlue
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -26,11 +27,14 @@ import java.util.Locale
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
-object DpiCalibration {
+object SettingsManager {
     const val CREDIT_CARD_WIDTH_MM = 85.6f
     const val CREDIT_CARD_HEIGHT_MM = 54.0f
+    
     private val PIXELS_PER_MM_KEY = floatPreferencesKey("pixels_per_mm")
+    private val GOLD_FIXING_KEY = floatPreferencesKey("gold_fixing")
 
+    // DPI Calibration
     suspend fun saveCalibration(context: Context, pixelsPerMm: Float) {
         context.dataStore.edit { preferences ->
             preferences[PIXELS_PER_MM_KEY] = pixelsPerMm
@@ -41,6 +45,19 @@ object DpiCalibration {
         return context.dataStore.data.map { preferences ->
             preferences[PIXELS_PER_MM_KEY] ?: 3.78f
         }.first()
+    }
+
+    // Gold Fixing
+    fun getGoldFixing(context: Context): Flow<Float> {
+        return context.dataStore.data.map { preferences ->
+            preferences[GOLD_FIXING_KEY] ?: 0.0f
+        }
+    }
+
+    suspend fun saveGoldFixing(context: Context, fixing: Float) {
+        context.dataStore.edit { preferences ->
+            preferences[GOLD_FIXING_KEY] = fixing
+        }
     }
 }
 
@@ -59,10 +76,9 @@ fun CalibrationScreen(
     var currentSavedValue by remember { mutableStateOf(3.78f) }
 
     LaunchedEffect(Unit) {
-        currentSavedValue = DpiCalibration.loadCalibration(context)
-        // If we have a saved value, set the slider to match it
+        currentSavedValue = SettingsManager.loadCalibration(context)
         if (currentSavedValue != 3.78f) {
-            sliderValue = currentSavedValue * DpiCalibration.CREDIT_CARD_WIDTH_MM
+            sliderValue = currentSavedValue * SettingsManager.CREDIT_CARD_WIDTH_MM
         }
     }
 
@@ -92,7 +108,7 @@ fun CalibrationScreen(
             contentAlignment = Alignment.Center
         ) {
             val rectWidth = sliderValue
-            val rectHeight = (sliderValue / DpiCalibration.CREDIT_CARD_WIDTH_MM) * DpiCalibration.CREDIT_CARD_HEIGHT_MM
+            val rectHeight = (sliderValue / SettingsManager.CREDIT_CARD_WIDTH_MM) * SettingsManager.CREDIT_CARD_HEIGHT_MM
             
             Canvas(modifier = Modifier.size(
                 width = with(density) { rectWidth.toDp() },
@@ -115,11 +131,11 @@ fun CalibrationScreen(
             Slider(
                 value = sliderValue,
                 onValueChange = { sliderValue = it },
-                valueRange = 200f..1000f // Widened range for various tablets
+                valueRange = 200f..1000f
             )
             
             Text(
-                text = "Valore attuale: ${String.format(Locale.US, "%.2f", sliderValue / DpiCalibration.CREDIT_CARD_WIDTH_MM)} px/mm",
+                text = "Valore attuale: ${String.format(Locale.US, "%.2f", sliderValue / SettingsManager.CREDIT_CARD_WIDTH_MM)} px/mm",
                 style = MaterialTheme.typography.labelLarge
             )
             
@@ -133,8 +149,8 @@ fun CalibrationScreen(
             Button(
                 onClick = {
                     scope.launch {
-                        val pixelsPerMm = sliderValue / DpiCalibration.CREDIT_CARD_WIDTH_MM
-                        DpiCalibration.saveCalibration(context, pixelsPerMm)
+                        val pixelsPerMm = sliderValue / SettingsManager.CREDIT_CARD_WIDTH_MM
+                        SettingsManager.saveCalibration(context, pixelsPerMm)
                         onCalibrationSaved()
                     }
                 },

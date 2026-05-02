@@ -20,7 +20,8 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GoldScreen(viewModel: MainViewModel = viewModel()) {
-    var fixing by rememberSaveable { mutableStateOf("") }
+    val globalFixing by viewModel.goldFixing.collectAsState()
+
     var titolo by rememberSaveable { mutableStateOf("750") }
     var manufacture by rememberSaveable { mutableStateOf("") }
     var ezIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -50,16 +51,21 @@ fun GoldScreen(viewModel: MainViewModel = viewModel()) {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Inputs
-            OutlinedTextField(
-                value = fixing,
-                onValueChange = { fixing = it },
-                label = { Text("Fixing Oro (€/gr)") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.width(300.dp),
-                singleLine = true
+            // Display current Fixing
+            Text(
+                text = "Fixing attuale: €${String.format(Locale.US, "%.2f", globalFixing)}/gr",
+                style = MaterialTheme.typography.titleMedium,
+                color = TiffanyBlue
+            )
+            Text(
+                text = "(Modifica in Admin se necessario)",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Inputs
             OutlinedTextField(
                 value = titolo,
                 onValueChange = { titolo = it },
@@ -120,13 +126,13 @@ fun GoldScreen(viewModel: MainViewModel = viewModel()) {
 
             Button(
                 onClick = {
-                    val f = fixing.replace(",", ".").toDoubleOrNull() ?: 0.0
+                    val f = globalFixing.toDouble()
                     val t = titolo.toIntOrNull() ?: 750
                     val m = manufacture.replace(",", ".").toDoubleOrNull() ?: 0.0
                     
-                    val price = viewModel.calculateGoldPrice(f, t, m, ezIndex, roundingMode)
-                    resultPrice = price
-                    cipherResult = viewModel.getCipherDisplay(price)
+                    val result = viewModel.calculateGoldPrice(f, t, m, ezIndex, roundingMode)
+                    resultPrice = result.retailPrice
+                    cipherResult = viewModel.getCipherDisplay(result.internalCost)
                 },
                 modifier = Modifier.height(56.dp).width(200.dp)
             ) {

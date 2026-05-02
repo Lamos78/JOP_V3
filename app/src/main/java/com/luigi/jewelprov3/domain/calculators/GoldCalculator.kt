@@ -39,11 +39,11 @@ object GoldCalculator {
     }
 
     fun applyPsychologicalRounding(price: Double, mode: RoundingMode): Double {
-        val integerPart = floor(price)
+        val basePrice = floor(price / 10.0) * 10.0
         return when (mode) {
             RoundingMode.CLEAN_00 -> round(price)
-            RoundingMode.SOFT_05 -> integerPart + 0.05
-            RoundingMode.PSYCHO_09 -> integerPart + 0.09
+            RoundingMode.SOFT_05 -> basePrice + 5.0
+            RoundingMode.PSYCHO_09 -> basePrice + 9.0
         }
     }
 }

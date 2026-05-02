@@ -32,7 +32,7 @@ fun DiamondScreen() {
     val context = LocalContext.current
 
     LaunchedEffect(Unit) {
-        pixelsPerMm = com.luigi.jewelprov3.util.DpiCalibration.loadCalibration(context)
+        pixelsPerMm = com.luigi.jewelprov3.util.SettingsManager.loadCalibration(context)
     }
 
     Scaffold(

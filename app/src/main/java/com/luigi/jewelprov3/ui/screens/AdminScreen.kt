@@ -38,6 +38,7 @@ fun AdminScreen(
     val allSales by viewModel.allSales.collectAsState()
     val totalCosts by viewModel.totalCosts.collectAsState()
     val totalRevenue by viewModel.totalRevenue.collectAsState()
+    val goldFixing by viewModel.goldFixing.collectAsState()
     
     var showAddDialog by remember { mutableStateOf(false) }
     var showPinDialog by remember { mutableStateOf(false) }
@@ -111,6 +112,39 @@ fun AdminScreen(
                     cipher = viewModel.getCipherDisplay(totalRevenue - totalCosts),
                     modifier = Modifier.weight(1f)
                 )
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            // Gold Fixing Edit
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    var fixingInput by remember(goldFixing) { mutableStateOf(goldFixing.toString()) }
+                    
+                    OutlinedTextField(
+                        value = fixingInput,
+                        onValueChange = { fixingInput = it },
+                        label = { Text("Fixing Oro Attuale (€/gr)") },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true
+                    )
+                    Button(
+                        onClick = {
+                            val newValue = fixingInput.replace(",", ".").toFloatOrNull() ?: 0.0f
+                            viewModel.updateGoldFixing(newValue)
+                            Toast.makeText(context, "Fixing aggiornato", Toast.LENGTH_SHORT).show()
+                        }
+                    ) {
+                        Text("Aggiorna")
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(32.dp))
