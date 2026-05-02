@@ -1,5 +1,7 @@
 # JewelPro V3 — Project Summary
 
+Last reviewed: 2026-05-02
+
 ## Identity
 
 | Field | Value |

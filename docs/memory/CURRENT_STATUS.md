@@ -1,6 +1,8 @@
 # JewelPro V3 — Current Status
 
-Last updated: 2026-04-29
+Last updated: 2026-05-02
+
+Sessione 2026-05-02: revisione dello stato e conferma delle issue aperte. Nessuna modifica al codice in questa sessione.
 
 ---
 
