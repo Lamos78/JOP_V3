@@ -1,6 +1,6 @@
 # JewelPro V3 — Project Summary
 
-Last reviewed: 2026-05-02
+Last reviewed: 2026-05-05
 
 ## Identity
 
@@ -11,7 +11,7 @@ Last reviewed: 2026-05-02
 | Repository | `github.com/Lamos78/JOP_V3` |
 | Local Path | `C:\03_AI_SENDBOX\APK Negozio\JOP_V3` |
 | Target Device | Samsung Galaxy Tab A6 (SM-T585, Android 8.1, API 27) |
-| Min SDK | API 26 |
+| Min SDK | API 21 |
 | Offline | 100% — no network permissions, ever |
 
 ---
