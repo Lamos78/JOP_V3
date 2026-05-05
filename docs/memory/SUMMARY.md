@@ -38,10 +38,10 @@ Dual-role professional app for a jewelry store:
 
 | Layer | Technology |
 |---|---|
-| Language | Kotlin 1.9+ |
+| Language | Kotlin 2.3.21 |
 | UI | Jetpack Compose + Material3 |
 | Architecture | MVVM + Clean Architecture (single module) |
-| Local DB | Room 2.7 (KSP annotation processor) |
+| Local DB | Room 2.7.0 (KSP annotation processor) |
 | Preferences | DataStore Preferences |
 | Async | Kotlin Coroutines + Flow |
 | DI | Manual (no Hilt yet) |

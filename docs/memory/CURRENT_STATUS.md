@@ -11,11 +11,12 @@ Sessione 2026-05-05: risolti problemi di compatibilità build e runtime per Sams
 | Item | Status |
 |---|---|
 | Gradle sync | ✅ Clean |
-| Debug APK build | ✅ Successful |
+| Debug APK build | ✅ Successful (:app:assembleDebug) |
 | Unit tests | ✅ 9/9 passing |
 | Device test (SM-T585) | ⚠️ Partial — 6 bugs open |
 | AVD tablet emulator | ❌ Not yet configured |
 | Samsung Tab A6 compatibility | ✅ Fixed — minSdk=21, desugaring enabled |
+| AGP 9.x DSL migration | ✅ Complete |
 
 ---
 
@@ -26,6 +27,9 @@ Sessione 2026-05-05: risolti problemi di compatibilità build e runtime per Sams
 - **Crash Runtime (NoClassDefFoundError: SpillingKt)**: Allineate versioni Kotlin a 2.0.21 in libs.versions.toml, rimosso conflitto con forzature manuali.
 - **Incompatibilità Risorse (Adaptive Icons)**: Spostate icone adattive in mipmap-anydpi-v26 per supporto API < 26.
 - **Compatibilità Samsung Tab A6**: Impostato minSdk=21, aggiunto coreLibraryDesugaring, Java 11, Gradle Wrapper 9.4.1-bin.
+- **JVM Signature V Error**: Aggiornato Room a 2.7.0 per risolvere incompatibilità KSP2.
+- **Allineamento Kotlin/KSP**: Aggiornato Kotlin a 2.3.21 e KSP a 2.3.7 con nuovo standalone versioning.
+- **Migrazione AGP 9.x DSL**: Rimosso kotlin-android plugin, aggiornato gradle.properties con android.newDsl=true e android.builtInKotlin=true, migrato kotlinOptions al nuovo blocco kotlin { compilerOptions { ... } }.
 
 ---
 
