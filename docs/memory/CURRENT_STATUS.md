@@ -2,7 +2,7 @@
 
 Last updated: 2026-05-05
 
-Sessione 2026-05-05: risolti problemi di compatibilità build e runtime per Samsung Tab A6. Aggiornati file di documentazione.
+Sessione 2026-05-05: risolti problemi di compatibilità build e runtime per Samsung Tab A6, migrato a AGP 9.x DSL, eseguiti test e build verification. Creato file di sessione finale.
 
 ---
 
@@ -17,6 +17,7 @@ Sessione 2026-05-05: risolti problemi di compatibilità build e runtime per Sams
 | AVD tablet emulator | ❌ Not yet configured |
 | Samsung Tab A6 compatibility | ✅ Fixed — minSdk=21, desugaring enabled |
 | AGP 9.x DSL migration | ✅ Complete |
+| Build verification | ✅ Passed — no errors, warnings deprecati non bloccanti |
 
 ---
 
