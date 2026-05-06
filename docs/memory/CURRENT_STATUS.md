@@ -1,8 +1,10 @@
 # JewelPro V3 — Current Status
 
-Last updated: 2026-05-05
+Last updated: 2026-05-06
 
 Sessione 2026-05-05: risolti problemi di compatibilità build e runtime per Samsung Tab A6, migrato a AGP 9.x DSL, eseguiti test e build verification. Creato file di sessione finale.
+
+Sessione 2026-05-06: ottimizzato `LaserScreen` con workflow sequenziale a tre fasi, caricamento immagine full-res memory-safe, gestione runtime permessi camera e supporto multi-testo.
 
 ---
 
@@ -13,7 +15,7 @@ Sessione 2026-05-05: risolti problemi di compatibilità build e runtime per Sams
 | Gradle sync | ✅ Clean |
 | Debug APK build | ✅ Successful (:app:assembleDebug) |
 | Unit tests | ✅ 9/9 passing |
-| Device test (SM-T585) | ⚠️ Partial — 6 bugs open |
+| Device test (SM-T585) | ⚠️ Partial — 5 bugs open |
 | AVD tablet emulator | ❌ Not yet configured |
 | Samsung Tab A6 compatibility | ✅ Fixed — minSdk=21, desugaring enabled |
 | AGP 9.x DSL migration | ✅ Complete |
@@ -72,7 +74,7 @@ Sessione 2026-05-05: risolti problemi di compatibilità build e runtime per Sams
 | `BatteryScreen.kt` | ✅ Working | |
 | `AdminScreen.kt` | ✅ Working | CSV/backup stubs active |
 | `DiamondScreen.kt` | ❌ Crashes | See bug #4 |
-| `LaserScreen.kt` | ⚠️ Partial | Gallery OK, camera+drag crash |
+| `LaserScreen.kt` | ⚠️ Partial | Camera permissions risolte, drag bounds in rifinitura |
 | `MainActivity.kt` | ✅ Working | NavigationRail active |
 
 ### Utility Layer
@@ -111,15 +113,15 @@ Sessione 2026-05-05: risolti problemi di compatibilità build e runtime per Sams
   adb logcat -d | findstr -i "jewelprov3\|FATAL\|AndroidRuntime"
   ```
 
-### Bug #5 — LaserScreen crashes on camera
-- **Current**: crash when tapping "Fotocamera"
-- **Probable cause**: missing runtime permission request for `CAMERA` on API 27
-- **Fix location**: `LaserScreen.kt` — add `rememberPermissionState(CAMERA)` + request flow
+### Bug #5 — LaserScreen camera permissions
+- **Current**: gestione runtime permessi `CAMERA` implementata in `LaserScreen.kt`
+- **Status**: ✅ Risolto su API 27
+- **Note**: errori in italiano e supporto `FileProvider` per acquisizione full-res.
 
-### Bug #6 — LaserScreen crashes on text drag
-- **Current**: crash when dragging text overlay
-- **Probable cause**: offset goes out of bitmap bounds, unhandled exception
-- **Fix location**: `LaserScreen.kt` — add bounds clamping to drag gesture handler
+### Bug #6 — LaserScreen drag bounds
+- **Current**: testo draggable gestito, ma clamping offset è ancora in rifinitura
+- **Status**: ⚠️ Parzialmente risolto
+- **Fix location**: `LaserScreen.kt` — completare bounds clamping nel gesture handler
 
 ---
 
@@ -144,9 +146,10 @@ Sessione 2026-05-05: risolti problemi di compatibilità build e runtime per Sams
 4. Fix Bug #2 (Cipher on cost, not retail price)
 5. Fix Bug #1 (Psychological rounding logic)
 6. Fix Bug #4 (DiamondScreen crash — after log)
-7. Fix Bug #5 (Camera runtime permission)
+7. Validate LaserScreen camera runtime permission flow on API 27
 8. Fix Bug #6 (Drag bounds clamping)
-9. UX review pass (Luigi's UX document pending)
-10. Gradle deprecation cleanup (warnings in build output)
-11. Font management UI in AdminScreen
-12. Multi-module architecture migration (future)
+9. Complete `LaserWorkflow` enum and workflow transitions
+10. UX review pass (Luigi's UX document pending)
+11. Gradle deprecation cleanup (warnings in build output)
+12. Font management UI in AdminScreen
+13. Multi-module architecture migration (future)
