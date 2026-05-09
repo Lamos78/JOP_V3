@@ -15,24 +15,30 @@ import androidx.compose.ui.unit.dp
 import com.luigi.jewelprov3.domain.calculators.DiamondCalculator
 import com.luigi.jewelprov3.ui.theme.OffWhite
 import com.luigi.jewelprov3.ui.theme.TiffanyBlue
+import com.luigi.jewelprov3.util.SettingsManager
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiamondScreen() {
+    val context = LocalContext.current
+    
     var inputVal by rememberSaveable { mutableStateOf("") }
     var isWeightToDiameter by rememberSaveable { mutableStateOf(true) }
     
-    var resultDiameter by remember { mutableDoubleStateOf(0.0) }
-    var resultWeight by remember { mutableDoubleStateOf(0.0) }
+    var resultDiameter by remember { mutableStateOf(0.0) }
+    var resultWeight by remember { mutableStateOf(0.0) }
     var hasCalculated by remember { mutableStateOf(false) }
 
     // Calibration ratio
-    var pixelsPerMm by remember { mutableFloatStateOf(3.78f) }
-    val context = LocalContext.current
+    var pixelsPerMm by remember { mutableStateOf(3.78f) }
 
     LaunchedEffect(Unit) {
-        pixelsPerMm = com.luigi.jewelprov3.util.SettingsManager.loadCalibration(context)
+        try {
+            pixelsPerMm = SettingsManager.loadCalibration(context)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
     }
 
     Scaffold(
@@ -53,9 +59,7 @@ fun DiamondScreen() {
             )
 
             // Toggle: Peso -> Diametro / Diametro -> Peso
-            SingleChoiceSegmentedButtonRow(
-                modifier = Modifier.width(400.dp)
-            ) {
+            SingleChoiceSegmentedButtonRow {
                 SegmentedButton(
                     selected = isWeightToDiameter,
                     onClick = { 
@@ -129,7 +133,7 @@ fun DiamondScreen() {
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(250.dp) // Fixed container for the visualizer
+                            .size(250.dp)
                     ) {
                         val diameterPx = resultDiameter.toFloat() * pixelsPerMm
                         val diameterDp = with(LocalDensity.current) { diameterPx.toDp() }
