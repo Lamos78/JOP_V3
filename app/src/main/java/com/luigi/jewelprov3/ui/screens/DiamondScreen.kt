@@ -30,7 +30,6 @@ fun DiamondScreen() {
     var resultWeight by remember { mutableStateOf(0.0) }
     var hasCalculated by remember { mutableStateOf(false) }
 
-    // Calibration ratio
     var pixelsPerMm by remember { mutableStateOf(3.78f) }
 
     LaunchedEffect(Unit) {
@@ -49,40 +48,39 @@ fun DiamondScreen() {
                 .padding(padding)
                 .padding(32.dp)
                 .fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.Start
         ) {
             Text(
                 text = "Visualizzatore Diamanti",
-                style = MaterialTheme.typography.displayLarge,
-                color = MaterialTheme.colorScheme.onBackground
+                style = MaterialTheme.typography.displayLarge
             )
 
-            // Toggle: Peso -> Diametro / Diametro -> Peso
-            SingleChoiceSegmentedButtonRow {
-                SegmentedButton(
-                    selected = isWeightToDiameter,
-                    onClick = { 
-                        isWeightToDiameter = true 
-                        hasCalculated = false
-                    },
-                    shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
+            // Fallback for SegmentedButton for API 27 compatibility
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = { isWeightToDiameter = true; hasCalculated = false },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isWeightToDiameter) TiffanyBlue else MaterialTheme.colorScheme.surfaceVariant
+                    ),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Text("Peso → Diametro")
                 }
-                SegmentedButton(
-                    selected = !isWeightToDiameter,
-                    onClick = { 
-                        isWeightToDiameter = false 
-                        hasCalculated = false
-                    },
-                    shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
+                Button(
+                    onClick = { isWeightToDiameter = false; hasCalculated = false },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (!isWeightToDiameter) TiffanyBlue else MaterialTheme.colorScheme.surfaceVariant
+                    ),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Text("Diametro → Peso")
                 }
             }
 
-            // Input field
             OutlinedTextField(
                 value = inputVal,
                 onValueChange = { inputVal = it },
@@ -94,7 +92,6 @@ fun DiamondScreen() {
                 singleLine = true
             )
 
-            // Button: Calcola
             Button(
                 onClick = {
                     val value = inputVal.replace(",", ".").toDoubleOrNull() ?: 0.0
@@ -113,7 +110,6 @@ fun DiamondScreen() {
             }
 
             if (hasCalculated) {
-                // Result display
                 Text(
                     text = if (isWeightToDiameter) {
                         "Diametro stimato: ${String.format(Locale.US, "%.2f", resultDiameter)} mm"
@@ -123,44 +119,34 @@ fun DiamondScreen() {
                     style = MaterialTheme.typography.headlineMedium
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Visual circle
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.fillMaxWidth()
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(300.dp)
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(250.dp)
-                    ) {
-                        val diameterPx = resultDiameter.toFloat() * pixelsPerMm
-                        val diameterDp = with(LocalDensity.current) { diameterPx.toDp() }
-                        
-                        Canvas(modifier = Modifier.size(diameterDp)) {
-                            drawCircle(
-                                color = TiffanyBlue.copy(alpha = 0.4f),
-                                radius = size.minDimension / 2
-                            )
-                        }
-                        
-                        Text(
-                            text = "${String.format(Locale.US, "%.2f", resultDiameter)} mm",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = OffWhite
+                    val diameterPx = resultDiameter.toFloat() * pixelsPerMm
+                    val diameterDp = with(LocalDensity.current) { diameterPx.toDp() }
+                    
+                    Canvas(modifier = Modifier.size(diameterDp)) {
+                        drawCircle(
+                            color = TiffanyBlue.copy(alpha = 0.4f),
+                            radius = size.minDimension / 2
                         )
                     }
                     
-                    Spacer(modifier = Modifier.height(8.dp))
-                    
-                    // Calibration note
                     Text(
-                        text = "Calibrazione: ${String.format(Locale.US, "%.2f", pixelsPerMm)} px/mm",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                        text = "${String.format(Locale.US, "%.2f", resultDiameter)} mm",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = OffWhite
                     )
                 }
+                
+                Text(
+                    text = "Calibrazione: ${String.format(Locale.US, "%.2f", pixelsPerMm)} px/mm",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                )
             }
         }
     }

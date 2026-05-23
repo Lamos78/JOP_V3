@@ -22,8 +22,7 @@ object CsvExporter {
         try {
             val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
             val fileName = "jewelprov3_export_$timestamp.csv"
-            val exportDir = File(context.cacheDir, "exports")
-            if (!exportDir.exists()) exportDir.mkdirs()
+            val exportDir = JewelProStorage.getExportsFolder()
             
             val file = File(exportDir, fileName)
             val writer = FileOutputStream(file).bufferedWriter()

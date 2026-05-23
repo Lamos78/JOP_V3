@@ -1,47 +1,66 @@
 package com.luigi.jewelprov3.util
 
-import android.content.Context
 import android.graphics.Typeface
-import android.os.Environment
-import androidx.compose.ui.text.font.FontFamily
 import java.io.File
 
 data class FontOption(
     val name: String,
-    val fontFamily: FontFamily,
-    val nativeTypeface: Typeface
+    val category: String,
+    val weightName: String,
+    val typeface: Typeface? = null
 )
 
 object FontManager {
-    val EXTERNAL_FONTS_DIR = File(Environment.getExternalStorageDirectory(), "JewelProV3/fonts")
+    private val DOWNLOAD_FONTS_DIR = JewelProStorage.getFontsFolder()
 
-    fun getAvailableFonts(context: Context): List<FontOption> {
-        val fonts = mutableListOf(
-            FontOption("Tecnico", FontFamily.Monospace, Typeface.MONOSPACE),
-            FontOption("Elegante", FontFamily.Serif, Typeface.SERIF),
-            FontOption("Moderno", FontFamily.SansSerif, Typeface.SANS_SERIF)
-        )
+    val REQUIRED_FONTS = listOf(
+        // Eleganti
+        Triple("Playfair Display", "Elegante", "Black 900"),
+        Triple("Cormorant Garamond", "Elegante", "SemiBold 600"),
+        Triple("Cinzel", "Elegante", "Bold 700"),
+        Triple("Domine", "Elegante", "Bold 700"),
+        // Script
+        Triple("Luxurious Script", "Script", "Regular 400"),
+        Triple("Great Vibes", "Script", "Regular 400"),
+        Triple("Pinyon Script", "Script", "Regular 400"),
+        // Engraving
+        Triple("EB Garamond", "Incisione", "Bold 700"),
+        Triple("Bodoni Moda", "Moda", "ExtraBold 800")
+    )
 
-        try {
-            if (EXTERNAL_FONTS_DIR.exists() && EXTERNAL_FONTS_DIR.isDirectory) {
-                EXTERNAL_FONTS_DIR.listFiles { file ->
-                    val ext = file.extension.lowercase()
-                    ext == "ttf" || ext == "otf"
-                }?.forEach { file ->
-                    try {
-                        val typeface = Typeface.createFromFile(file)
-                        if (typeface != null) {
-                            fonts.add(FontOption(file.nameWithoutExtension, FontFamily(typeface), typeface))
-                        }
-                    } catch (e: Exception) {
-                        // Skip invalid font files
-                    }
-                }
-            }
-        } catch (e: Exception) {
-            // Gracefully handle permission or storage issues
+    fun getAvailableFonts(): List<FontOption> {
+        val options = mutableListOf<FontOption>()
+        
+        // Add System Default as fallback
+        options.add(FontOption("Default", "Sistema", "Regular", Typeface.DEFAULT))
+
+        if (!DOWNLOAD_FONTS_DIR.exists()) {
+            DOWNLOAD_FONTS_DIR.mkdirs()
         }
 
-        return fonts
+        REQUIRED_FONTS.forEach { (name, cat, weight) ->
+            val fileName = name.replace(" ", "") + ".ttf"
+            val fontFile = File(DOWNLOAD_FONTS_DIR, fileName)
+            
+            val tf = if (fontFile.exists()) {
+                try {
+                    Typeface.createFromFile(fontFile)
+                } catch (e: Exception) {
+                    null
+                }
+            } else {
+                // Fallback di sistema HARDCODED e DISTINGUIBILI (Richiesta Utente)
+                when (cat) {
+                    "Elegante" -> Typeface.create(Typeface.SERIF, Typeface.BOLD)
+                    "Script" -> Typeface.create(Typeface.SERIF, Typeface.ITALIC)
+                    "Moda" -> Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD_ITALIC)
+                    "Incisione" -> Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+                    else -> Typeface.DEFAULT
+                }
+            }
+            options.add(FontOption(name, cat, weight, tf ?: Typeface.DEFAULT))
+        }
+
+        return options
     }
 }

@@ -31,8 +31,7 @@ object BackupManager {
             val extension = if (encrypted) "db.enc" else "db"
             val fileName = "jewelprov3_backup_$timestamp.$extension"
             
-            val backupDir = File(context.cacheDir, "backup")
-            if (!backupDir.exists()) backupDir.mkdirs()
+            val backupDir = JewelProStorage.getBackupsFolder()
             
             val destFile = File(backupDir, fileName)
 

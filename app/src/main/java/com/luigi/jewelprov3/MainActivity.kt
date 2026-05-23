@@ -21,6 +21,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.activity.result.contract.ActivityResultContracts
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
+import com.luigi.jewelprov3.util.JewelProStorage
 import com.luigi.jewelprov3.ui.screens.AdminScreen
 import com.luigi.jewelprov3.ui.screens.BatteryScreen
 import com.luigi.jewelprov3.ui.screens.DiamondScreen
@@ -30,9 +35,36 @@ import com.luigi.jewelprov3.ui.theme.JewelProV3Theme
 import com.luigi.jewelprov3.util.CalibrationScreen
 
 class MainActivity : ComponentActivity() {
+
+    private val requestPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted: Boolean ->
+        if (isGranted) {
+            JewelProStorage.initStructure()
+        }
+    }
+
+    private fun checkStoragePermissions() {
+        when {
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.WRITE_EXTERNAL_STORAGE
+            ) == PackageManager.PERMISSION_GRANTED -> {
+                JewelProStorage.initStructure()
+            }
+            else -> {
+                requestPermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            }
+        }
+    }
+
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        
+        // Struttura cartelle
+        checkStoragePermissions()
+
         setContent {
             JewelProV3Theme {
                 val windowSizeClass = calculateWindowSizeClass(this)
