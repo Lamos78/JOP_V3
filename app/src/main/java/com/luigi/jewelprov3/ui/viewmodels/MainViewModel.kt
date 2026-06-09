@@ -4,134 +4,123 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.luigi.jewelprov3.data.local.AppDatabase
-import com.luigi.jewelprov3.data.repository.LocalRepository
-import com.luigi.jewelprov3.data.local.entities.BatterySale
-import com.luigi.jewelprov3.data.local.entities.Brand
-import com.luigi.jewelprov3.data.local.entities.FixedCost
+import com.luigi.jewelprov3.data.repository.JewelRepository
+import com.luigi.jewelprov3.data.settings.SettingsRepository
+import com.luigi.jewelprov3.data.local.entities.*
 import com.luigi.jewelprov3.domain.calculators.CipherService
 import com.luigi.jewelprov3.domain.calculators.GoldCalculator
+import com.luigi.jewelprov3.domain.calculators.GoldPriceResult
 import com.luigi.jewelprov3.domain.calculators.RoundingMode
-import com.luigi.jewelprov3.util.SettingsManager
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-
-data class GoldPriceResult(
-    val retailPrice: Double,
-    val internalCost: Double
-)
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repository: LocalRepository
+    private val repository: JewelRepository
 
-    val allBrands: StateFlow<List<Brand>>
-    val allSales: StateFlow<List<BatterySale>>
-    val allCosts: StateFlow<List<FixedCost>>
-    val totalRevenue: StateFlow<Double>
-    val totalCosts: StateFlow<Double>
-    val goldFixing: StateFlow<Float>
+    // --- Core V3 Flows ---
+    val goldFixing: StateFlow<Double>
+    val defaultRounding: StateFlow<String>
+    
+    val goldInventory: StateFlow<List<GoldInventory>>
+    val noGoldInventory: StateFlow<List<NoGoldInventory>>
+    val salesLedger: StateFlow<List<SalesLedger>>
 
     init {
         val db = AppDatabase.getInstance(application)
-        repository = LocalRepository(
-            brandDao = db.brandDao(),
-            batterySaleDao = db.batterySaleDao(),
-            fixedCostDao = db.fixedCostDao()
+        val settings = SettingsRepository(application)
+        
+        repository = JewelRepository(
+            goldDao = db.goldInventoryDao(),
+            noGoldDao = db.noGoldInventoryDao(),
+            salesLedgerDao = db.salesLedgerDao(),
+            settings = settings
         )
 
-        allBrands = repository.getAllBrands()
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-        allSales = repository.getAllSales()
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-        allCosts = repository.getAllCosts()
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-        totalRevenue = repository.getTotalRevenue()
+        goldFixing = repository.goldFixing
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
 
-        totalCosts = repository.getTotalCosts()
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
+        defaultRounding = repository.defaultRounding
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "PSYCHO_09")
 
-        goldFixing = SettingsManager.getGoldFixing(application)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0f)
+        goldInventory = repository.getAllGoldItems()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+        noGoldInventory = repository.getAllNoGoldItems()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+        salesLedger = repository.getAllSales()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
-    fun updateGoldFixing(fixing: Float) {
+    // --- Settings Operations ---
+    fun updateGoldFixing(fixing: Double) {
         viewModelScope.launch {
-            SettingsManager.saveGoldFixing(getApplication(), fixing)
+            repository.updateGoldFixing(fixing)
         }
     }
 
-    /**
-     * Calculates the retail price for gold items.
-     * Converts titoloInput (e.g., 750) to decimal (0.750) internally.
-     */
+    fun updateDefaultRounding(rounding: String) {
+        viewModelScope.launch {
+            repository.updateDefaultRounding(rounding)
+        }
+    }
+
+    // --- Gold Engine ---
     fun calculateGoldPrice(
         fixing: Double,
-        titoloInput: Int,
+        titoloInput: Int, // e.g. 750
+        weight: Double,
         manufactureValue: Double,
-        ezIndex: Int,
         roundingMode: RoundingMode
     ): GoldPriceResult {
-        val titolo = titoloInput / 1000.0
+        // Rule: Titolo conversion happens ONLY here
+        val titration = titoloInput / 1000.0
         
-        // Calculate internal cost BEFORE applying E-Z multiplier and IVA
-        val internalCost = (fixing + 0.57) * titolo + 6.0 + manufactureValue
-        
-        // Calculate retail price with E-Z and IVA
-        val rawPrice = GoldCalculator.calculateRetailPrice(
+        val result = GoldCalculator.calculateV3Price(
             fixing = fixing,
-            titolo = titolo,
-            manufactureValue = manufactureValue,
-            ezIndex = ezIndex
+            titration = titration,
+            weight = weight,
+            manufactureValue = manufactureValue
         )
         
-        val retailPrice = GoldCalculator.applyPsychologicalRounding(rawPrice, roundingMode)
+        val roundedRetail = GoldCalculator.applyPsychologicalRounding(result.retailPrice, roundingMode)
         
-        return GoldPriceResult(
-            retailPrice = retailPrice,
-            internalCost = internalCost
-        )
+        return result.copy(retailPrice = roundedRetail)
     }
 
-    /**
-     * Returns the encoded cipher string for the internal cost.
-     */
-    fun getCipherDisplay(internalCost: Double): String {
-        return CipherService.encodeCost(internalCost)
+    // --- Inventory Operations ---
+    fun addGoldItem(item: GoldInventory) {
+        viewModelScope.launch { repository.insertGoldItem(item) }
     }
 
-    /**
-     * Logs a new battery sale.
-     */
-    fun insertBatterySale(model: String) {
+    fun addNoGoldItem(item: NoGoldInventory) {
+        viewModelScope.launch { repository.insertNoGoldItem(item) }
+    }
+
+    // --- Sales Operations ---
+    fun recordSale(
+        itemType: ItemType,
+        itemCode: String?,
+        weight: Double? = null,
+        internalCost: Double,
+        pricePaid: Double
+    ) {
         viewModelScope.launch {
-            repository.insertSale(
-                BatterySale(
-                    model = model,
-                    saleDate = System.currentTimeMillis(),
-                    price = 10.0
-                )
+            // Rule: Cipher encode happens ONLY here for the ledger
+            val ciphered = CipherService.encodeCost(internalCost)
+            
+            val sale = SalesLedger(
+                timestamp = System.currentTimeMillis(),
+                itemType = itemType,
+                itemCodeRef = itemCode,
+                weightSold = weight,
+                cipheredCostInternal = ciphered,
+                finalPricePaid = pricePaid
             )
+            repository.insertSale(sale)
         }
     }
 
-    /**
-     * Fixed Costs operations
-     */
-    fun insertFixedCost(name: String, amount: Double) {
-        viewModelScope.launch {
-            repository.insertCost(FixedCost(name = name, amount = amount))
-        }
-    }
-
-    fun deleteFixedCost(cost: FixedCost) {
-        viewModelScope.launch {
-            repository.deleteCost(cost)
-        }
-    }
+    fun getCipherDisplay(cost: Double): String = CipherService.encodeCost(cost)
 }

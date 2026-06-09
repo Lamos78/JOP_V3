@@ -9,33 +9,70 @@ enum class RoundingMode {
     PSYCHO_09
 }
 
+data class GoldPriceResult(
+    val retailPrice: Double,
+    val internalCost: Double
+)
+
 object GoldCalculator {
 
-    /**
-     * E-Z degressive markup system.
-     * 13 steps calculated using linear interpolation: m = (y2 - y1) / (x2 - x1)
-     * Index 0 (E) = 2.2 -> Index 12 (Z) = 1.7
-     */
-    val EZ_MULTIPLIERS: List<Double> = List(13) { i ->
-        val y1 = 2.2
-        val y2 = 1.7
-        val x1 = 0.0
-        val x2 = 12.0
-        val m = (y2 - y1) / (x2 - x1)
-        y1 + (m * i)
-    }
+    // V3 constants
+    const val FIXED_COSTS = 0.57
+    const val TAX_RATE = 1.22
+    const val MARKUP_MAX = 2.2
+    const val MARKUP_MIN = 1.7
 
-    fun calculateRetailPrice(
+    /**
+     * Core manufacture values (E to Z).
+     */
+    val CORE_MANUFACTURES = linkedMapOf(
+        "E" to 1.55, "F" to 2.10, "H" to 2.60, "M" to 3.65, "O" to 4.15,
+        "P" to 4.65, "R" to 5.70, "T" to 6.75, "U" to 7.25, "V" to 7.75,
+        "X" to 8.80, "Y" to 9.30, "Z" to 9.90
+    )
+
+    /**
+     * Rare manufacture values (Z2 to Z21).
+     */
+    val EXTRA_MANUFACTURES = linkedMapOf(
+        "Z2" to 10.33, "Z3" to 10.85, "Z5" to 11.90, "Z6" to 12.40, "Z7" to 12.95,
+        "Z8" to 13.45, "Z9" to 13.95, "Z10" to 14.45, "Z11" to 14.97, "Z12" to 15.49,
+        "Z13" to 16.01, "Z14" to 16.52, "Z16" to 17.55, "Z17" to 18.07, "Z18" to 18.59,
+        "Z19" to 19.10, "Z21" to 20.14
+    )
+
+    val ALL_MANUFACTURES = CORE_MANUFACTURES + EXTRA_MANUFACTURES
+
+    private val MANUF_MIN = 1.55
+    private val MANUF_MAX = 20.14
+
+    /**
+     * Calculates the retail price for gold items following the V3 logic.
+     * 1. Cm = (fixing * titration) + 0.57
+     * 2. k = markup_max - ((manuf - manuf_min) / (manuf_max - manuf_min)) * (markup_max - markup_min)
+     * 3. Gross Price = ((Cm + manuf) * weight) * 1.22
+     * 4. Final Price = Gross Price * k
+     */
+    fun calculateV3Price(
         fixing: Double,
-        // titolo: decimal gold purity (e.g. 0.750 for 18k).
-        // UI displays 750 — ViewModel converts: titolo = input / 1000.0
-        titolo: Double,
-        manufactureValue: Double,
-        ezIndex: Int
-    ): Double {
-        require(ezIndex in 0..12) { "EZ index must be between 0 and 12 (E to Z)" }
-        val degreeMarkup = EZ_MULTIPLIERS[ezIndex]
-        return ((fixing + 0.57) * titolo + 6 + manufactureValue) * degreeMarkup * 1.22
+        titration: Double, // decimal purity (e.g. 0.750)
+        weight: Double,
+        manufactureValue: Double
+    ): GoldPriceResult {
+        // 1. Raw material cost (Cm)
+        val cm = (fixing * titration) + FIXED_COSTS
+        
+        // 2. Degressive markup (k) via inverse interpolation
+        val k = MARKUP_MAX - ((manufactureValue - MANUF_MIN) / (MANUF_MAX - MANUF_MIN)) * (MARKUP_MAX - MARKUP_MIN)
+        val clampedK = k.coerceIn(MARKUP_MIN, MARKUP_MAX)
+
+        // 3. Internal Gross Price (Price to be ciphered)
+        val internalCost = ((cm + manufactureValue) * weight) * TAX_RATE
+        
+        // 4. Theoretical retail price
+        val retailPrice = internalCost * clampedK
+        
+        return GoldPriceResult(retailPrice, internalCost)
     }
 
     fun applyPsychologicalRounding(price: Double, mode: RoundingMode): Double {

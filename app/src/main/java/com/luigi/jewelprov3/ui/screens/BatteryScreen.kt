@@ -21,8 +21,12 @@ import java.util.*
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun BatteryScreen(viewModel: MainViewModel = viewModel()) {
-    val allSales by viewModel.allSales.collectAsState()
-    val totalRevenue by viewModel.totalRevenue.collectAsState()
+    // Updated for V3 compatibility
+    val salesLedger by viewModel.salesLedger.collectAsState()
+    val batterySales = remember(salesLedger) { 
+        salesLedger.filter { it.itemType == com.luigi.jewelprov3.data.local.entities.ItemType.BATTERY } 
+    }
+    val totalRevenue = remember(batterySales) { batterySales.sumOf { it.finalPricePaid } }
 
     val batteryModels = listOf(
         "CR2032", "CR2025", "CR2016", "SR626SW",
@@ -56,7 +60,14 @@ fun BatteryScreen(viewModel: MainViewModel = viewModel()) {
             ) {
                 batteryModels.forEach { model ->
                     Button(
-                        onClick = { viewModel.insertBatterySale(model) },
+                        onClick = { 
+                            viewModel.recordSale(
+                                itemType = com.luigi.jewelprov3.data.local.entities.ItemType.BATTERY,
+                                itemCode = model,
+                                internalCost = 1.0, // Fixed unit cost for battery cell
+                                pricePaid = 10.0
+                            )
+                        },
                         modifier = Modifier
                             .heightIn(min = 64.dp)
                             .defaultMinSize(minWidth = 140.dp),
@@ -89,7 +100,12 @@ fun BatteryScreen(viewModel: MainViewModel = viewModel()) {
                             DropdownMenuItem(
                                 text = { Text(model) },
                                 onClick = {
-                                    viewModel.insertBatterySale(model)
+                                    viewModel.recordSale(
+                                        itemType = com.luigi.jewelprov3.data.local.entities.ItemType.BATTERY,
+                                        itemCode = model,
+                                        internalCost = 1.0,
+                                        pricePaid = 10.0
+                                    )
                                     expanded = false
                                 }
                             )
@@ -108,7 +124,7 @@ fun BatteryScreen(viewModel: MainViewModel = viewModel()) {
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    items(allSales.sortedByDescending { it.saleDate }.take(5)) { sale ->
+                    items(batterySales.sortedByDescending { it.timestamp }.take(5)) { sale ->
                         RecentSaleItem(sale, dateFormatter)
                     }
                 }
@@ -144,7 +160,7 @@ fun BatteryScreen(viewModel: MainViewModel = viewModel()) {
 }
 
 @Composable
-fun RecentSaleItem(sale: BatterySale, formatter: SimpleDateFormat) {
+fun RecentSaleItem(sale: com.luigi.jewelprov3.data.local.entities.SalesLedger, formatter: SimpleDateFormat) {
     Card(
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -156,15 +172,15 @@ fun RecentSaleItem(sale: BatterySale, formatter: SimpleDateFormat) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column {
-                Text(sale.model, style = MaterialTheme.typography.titleMedium)
+                Text(sale.itemCodeRef ?: "Modello Sconosciuto", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    formatter.format(Date(sale.saleDate)),
+                    formatter.format(Date(sale.timestamp)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Text(
-                "€${String.format(Locale.US, "%.2f", sale.price)}",
+                "€${String.format(Locale.US, "%.2f", sale.finalPricePaid)}",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )

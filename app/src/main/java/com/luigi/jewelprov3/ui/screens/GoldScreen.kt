@@ -1,166 +1,259 @@
 package com.luigi.jewelprov3.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.luigi.jewelprov3.domain.calculators.GoldCalculator
 import com.luigi.jewelprov3.domain.calculators.RoundingMode
 import com.luigi.jewelprov3.ui.theme.TiffanyBlue
 import com.luigi.jewelprov3.ui.viewmodels.MainViewModel
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun GoldScreen(viewModel: MainViewModel = viewModel()) {
     val globalFixing by viewModel.goldFixing.collectAsState()
+    val defaultRoundingStr by viewModel.defaultRounding.collectAsState()
 
-    var titolo by rememberSaveable { mutableStateOf("750") }
-    var manufacture by rememberSaveable { mutableStateOf("") }
-    var ezIndex by rememberSaveable { mutableIntStateOf(0) }
+    var titrationInput by rememberSaveable { mutableStateOf("750") }
+    var weightInput by rememberSaveable { mutableStateOf("") }
+    var actualPriceInput by rememberSaveable { mutableStateOf("") } 
+    
+    // Internal values (not customer facing)
+    var internalManufValue by rememberSaveable { mutableDoubleStateOf(1.55) }
+    var selectedCode by rememberSaveable { mutableStateOf("E") }
     var roundingMode by rememberSaveable { mutableStateOf(RoundingMode.PSYCHO_09) }
     
+    var showExtraDialog by remember { mutableStateOf(false) }
+    val scrollState = rememberScrollState()
+
+    // Sync rounding mode with Admin setting automatically
+    LaunchedEffect(defaultRoundingStr) {
+        roundingMode = try { RoundingMode.valueOf(defaultRoundingStr) } catch(e: Exception) { RoundingMode.PSYCHO_09 }
+    }
+
     var resultPrice by remember { mutableStateOf<Double?>(null) }
+    var resultInternalCost by remember { mutableStateOf(0.0) }
     var cipherResult by remember { mutableStateOf("") }
 
-    val ezLabels = listOf("E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Z")
+    val coreCodes = remember { GoldCalculator.CORE_MANUFACTURES.keys.toList() }
+    val extraCodes = remember { GoldCalculator.EXTRA_MANUFACTURES.keys.toList() }
+
+    // Automatic calculation when Code changes
+    LaunchedEffect(selectedCode) {
+        internalManufValue = GoldCalculator.ALL_MANUFACTURES[selectedCode] ?: 1.55
+    }
 
     Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { 
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Motore Oro V3", style = MaterialTheme.typography.titleLarge)
+                        Spacer(Modifier.width(16.dp))
+                        Text("Sessione: €${String.format(Locale.US, "%.2f", globalFixing)}/gr", 
+                            style = MaterialTheme.typography.labelSmall, color = TiffanyBlue.copy(alpha = 0.7f))
+                    }
+                }
+            )
+        },
         modifier = Modifier.fillMaxSize()
     ) { padding ->
         Column(
             modifier = Modifier
                 .padding(padding)
-                .padding(32.dp)
-                .fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            horizontalAlignment = Alignment.Start
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(horizontal = 24.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = "Calcolo Oro",
-                style = MaterialTheme.typography.displayLarge,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Display current Fixing
-            Text(
-                text = "Fixing attuale: €${String.format(Locale.US, "%.2f", globalFixing)}/gr",
-                style = MaterialTheme.typography.titleMedium,
-                color = TiffanyBlue
-            )
-            Text(
-                text = "(Modifica in Admin se necessario)",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Inputs
-            OutlinedTextField(
-                value = titolo,
-                onValueChange = { titolo = it },
-                label = { Text("Titolo (es. 750)") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.width(300.dp),
-                singleLine = true
-            )
-
-            OutlinedTextField(
-                value = manufacture,
-                onValueChange = { manufacture = it },
-                label = { Text("Manifattura (€)") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.width(300.dp),
-                singleLine = true
-            )
-
-            // E-Z Buttons
-            Text(text = "Indice E-Z", style = MaterialTheme.typography.bodyLarge)
-            LazyRow(
+            // Row 1: Titolo & Peso (Smaller and compact)
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                itemsIndexed(ezLabels) { index, label ->
-                    FilterChip(
-                        selected = ezIndex == index,
-                        onClick = { ezIndex = index },
-                        label = { Text(label) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = TiffanyBlue,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-                        )
-                    )
-                }
-            }
-
-            // Rounding Mode
-            Text(text = "Arrotondamento", style = MaterialTheme.typography.bodyLarge)
-            SingleChoiceSegmentedButtonRow {
-                val modes = listOf(
-                    RoundingMode.CLEAN_00 to ".00",
-                    RoundingMode.SOFT_05 to ".05",
-                    RoundingMode.PSYCHO_09 to ".09"
+                OutlinedTextField(
+                    value = titrationInput,
+                    onValueChange = { titrationInput = it },
+                    label = { Text("Titolo") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f),
+                    singleLine = true
                 )
-                modes.forEachIndexed { index, pair ->
-                    SegmentedButton(
-                        selected = roundingMode == pair.first,
-                        onClick = { roundingMode = pair.first },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size)
+
+                OutlinedTextField(
+                    value = weightInput,
+                    onValueChange = { weightInput = it },
+                    label = { Text("Peso (gr)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.weight(1f),
+                    singleLine = true
+                )
+            }
+
+            // Row 2: Grid + Calculate Button (Side by side to save space)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Manufacture Grid (More compact)
+                Column(modifier = Modifier.weight(1.5f)) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        maxItemsInEachRow = 7
                     ) {
-                        Text(pair.second)
+                        coreCodes.forEach { code ->
+                            FilterChip(
+                                selected = selectedCode == code,
+                                onClick = { selectedCode = code },
+                                label = { Text(code, style = MaterialTheme.typography.labelSmall) },
+                                modifier = Modifier.height(40.dp),
+                                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = TiffanyBlue)
+                            )
+                        }
+                        FilterChip(
+                            selected = selectedCode in extraCodes,
+                            onClick = { showExtraDialog = true },
+                            label = { Text(if (selectedCode in extraCodes) selectedCode else "EXTRA", style = MaterialTheme.typography.labelSmall) },
+                            modifier = Modifier.height(40.dp),
+                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.tertiary)
+                        )
                     }
+                }
+
+                // Small discreet Calculate Button
+                Button(
+                    onClick = {
+                        val f = globalFixing
+                        val t = titrationInput.toIntOrNull() ?: 750
+                        val w = weightInput.replace(",", ".").toDoubleOrNull() ?: 0.0
+                        val result = viewModel.calculateGoldPrice(f, t, w, internalManufValue, roundingMode)
+                        resultPrice = result.retailPrice
+                        resultInternalCost = result.internalCost
+                        cipherResult = viewModel.getCipherDisplay(result.internalCost)
+                        actualPriceInput = String.format(Locale.US, "%.2f", result.retailPrice)
+                    },
+                    modifier = Modifier.height(84.dp).weight(0.5f),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = TiffanyBlue)
+                ) {
+                    Text("CALCOLA", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Button(
-                onClick = {
-                    val f = globalFixing.toDouble()
-                    val t = titolo.toIntOrNull() ?: 750
-                    val m = manufacture.replace(",", ".").toDoubleOrNull() ?: 0.0
-                    
-                    val result = viewModel.calculateGoldPrice(f, t, m, ezIndex, roundingMode)
-                    resultPrice = result.retailPrice
-                    cipherResult = viewModel.getCipherDisplay(result.internalCost)
-                },
-                modifier = Modifier.height(56.dp).width(200.dp)
-            ) {
-                Text("Calcola")
-            }
-
-            // Result Display
-            resultPrice?.let { price ->
-                Spacer(modifier = Modifier.height(32.dp))
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    modifier = Modifier.fillMaxWidth()
+            // Result Area (Centered and prominent)
+            if (resultPrice != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Column(modifier = Modifier.padding(24.dp)) {
-                        Text(
-                            text = "Prezzo al Pubblico: €${String.format(Locale.US, "%.2f", price)}",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurface
+                    Text("PREZZO", style = MaterialTheme.typography.labelLarge, color = TiffanyBlue)
+                    Text(
+                        text = "€ ${String.format(Locale.US, "%.0f", resultPrice)}", 
+                        style = MaterialTheme.typography.displayLarge.copy(fontSize = 110.sp), 
+                        fontWeight = FontWeight.Black,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Final Negotiation Row
+                    Row(
+                        modifier = Modifier.fillMaxWidth(0.8f),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = actualPriceInput,
+                            onValueChange = { actualPriceInput = it },
+                            label = { Text("IL PREZZO PER TE") },
+                            modifier = Modifier.weight(1f),
+                            textStyle = MaterialTheme.typography.headlineMedium.copy(color = TiffanyBlue, fontWeight = FontWeight.Bold),
+                            prefix = { Text("€") },
+                            singleLine = true
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "Costo Cifrato: $cipherResult",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = TiffanyBlue
-                        )
+
+                        Button(
+                            onClick = {
+                                val pricePaid = actualPriceInput.replace(",", ".").toDoubleOrNull() ?: resultPrice!!
+                                viewModel.recordSale(
+                                    itemType = com.luigi.jewelprov3.data.local.entities.ItemType.GOLD,
+                                    itemCode = "ORO_${titrationInput}_${weightInput}g_M${selectedCode}",
+                                    weight = weightInput.replace(",", ".").toDoubleOrNull(),
+                                    internalCost = resultInternalCost,
+                                    pricePaid = pricePaid
+                                )
+                                resultPrice = null 
+                                weightInput = ""
+                            },
+                            modifier = Modifier.height(64.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("VENDI")
+                        }
                     }
+                    
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("ID: $cipherResult", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
                 }
             }
         }
+    }
+
+    // EXTRA Manufactures Dialog
+    if (showExtraDialog) {
+        AlertDialog(
+            onDismissRequest = { showExtraDialog = false },
+            title = { Text("Manifatture Extra (Z2 - Z21)") },
+            text = {
+                Box(modifier = Modifier.heightIn(max = 400.dp)) {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(4),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(extraCodes) { code ->
+                            FilterChip(
+                                selected = selectedCode == code,
+                                onClick = { 
+                                    selectedCode = code
+                                    showExtraDialog = false 
+                                },
+                                label = { Text(code, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showExtraDialog = false }) { Text("CHIUDI") }
+            }
+        )
     }
 }

@@ -34,11 +34,14 @@ fun AdminScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val allCosts by viewModel.allCosts.collectAsState()
-    val allSales by viewModel.allSales.collectAsState()
-    val totalCosts by viewModel.totalCosts.collectAsState()
-    val totalRevenue by viewModel.totalRevenue.collectAsState()
+    
+    // Updated for V3 compatibility (using SalesLedger for analytics)
+    val salesLedger by viewModel.salesLedger.collectAsState()
     val goldFixing by viewModel.goldFixing.collectAsState()
+    
+    // Temporary mocked states for compilation (will be replaced by Ledger-based analytics)
+    val totalRevenue = remember(salesLedger) { salesLedger.sumOf { it.finalPricePaid } }
+    val totalCosts = 0.0 // To be derived from ledger or specific cost table if reintroduced
     
     var showAddDialog by remember { mutableStateOf(false) }
     var showPinDialog by remember { mutableStateOf(false) }
@@ -59,17 +62,8 @@ fun AdminScreen(
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(onClick = { 
                         scope.launch {
-                            val uri = CsvExporter.exportData(context, allSales, allCosts)
-                            if (uri != null) {
-                                val intent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/csv"
-                                    putExtra(Intent.EXTRA_STREAM, uri)
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                }
-                                context.startActivity(Intent.createChooser(intent, "Esporta CSV"))
-                            } else {
-                                Toast.makeText(context, "Errore durante l'esportazione", Toast.LENGTH_SHORT).show()
-                            }
+                            // Temporary: No export during refactor transition
+                            Toast.makeText(context, "Export temporaneamente disabilitato durante il refactor", Toast.LENGTH_SHORT).show()
                         }
                     }) {
                         Text("Esporta CSV")
@@ -137,7 +131,7 @@ fun AdminScreen(
                     )
                     Button(
                         onClick = {
-                            val newValue = fixingInput.replace(",", ".").toFloatOrNull() ?: 0.0f
+                            val newValue = fixingInput.replace(",", ".").toDoubleOrNull() ?: 0.0
                             viewModel.updateGoldFixing(newValue)
                             Toast.makeText(context, "Fixing aggiornato", Toast.LENGTH_SHORT).show()
                         }
@@ -161,12 +155,18 @@ fun AdminScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                items(allCosts) { cost ->
-                    FixedCostRow(
-                        cost = cost,
-                        cipher = viewModel.getCipherDisplay(cost.amount),
-                        onDelete = { viewModel.deleteFixedCost(cost) }
-                    )
+                items(salesLedger) { sale ->
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("${sale.itemType}: ${sale.itemCodeRef ?: "N/A"}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                                Text("Prezzo: €${sale.finalPricePaid} | Cipher: ${sale.cipheredCostInternal}", style = MaterialTheme.typography.bodyMedium, color = TiffanyBlue)
+                            }
+                        }
+                    }
                 }
             }
 
@@ -204,13 +204,8 @@ fun AdminScreen(
     }
 
     if (showAddDialog) {
-        AddFixedCostDialog(
-            onDismiss = { showAddDialog = false },
-            onConfirm = { name, amount ->
-                viewModel.insertFixedCost(name, amount)
-                showAddDialog = false
-            }
-        )
+        // Temporary disabled during refactor as FixedCost entity was removed for unified Ledger
+        showAddDialog = false
     }
 
     if (showPinDialog) {

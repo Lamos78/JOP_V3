@@ -31,6 +31,9 @@ import com.luigi.jewelprov3.ui.screens.BatteryScreen
 import com.luigi.jewelprov3.ui.screens.DiamondScreen
 import com.luigi.jewelprov3.ui.screens.GoldScreen
 import com.luigi.jewelprov3.ui.screens.LaserScreen
+import com.luigi.jewelprov3.ui.screens.v3.FreeSaleScreen
+import com.luigi.jewelprov3.ui.screens.v3.GemsScreen
+import com.luigi.jewelprov3.ui.screens.v3.ServicesScreen
 import com.luigi.jewelprov3.ui.theme.JewelProV3Theme
 import com.luigi.jewelprov3.util.CalibrationScreen
 
@@ -78,17 +81,17 @@ class MainActivity : ComponentActivity() {
 }
 
 sealed class Screen(val route: String, val label: String, val icon: ImageVector) {
-    object Oro : Screen("oro", "Oro", Icons.Default.Star)
-    object Diamanti : Screen("diamanti", "Diamanti", Icons.Default.Favorite)
-    object Laser : Screen("laser", "Laser", Icons.Default.Build)
-    object Batterie : Screen("batterie", "Batterie", Icons.Default.ShoppingCart)
+    object Oro : Screen("oro", "ORO", Icons.Default.Star)
+    object FreeSale : Screen("free_sale", "VENDITA LIBERA", Icons.Default.List)
+    object Servizi : Screen("servizi", "SERVIZI", Icons.Default.Build)
+    object Gems : Screen("gems", "GEMS", Icons.Default.Favorite)
     object Admin : Screen("admin", "Admin", Icons.Default.Settings)
     object Calibration : Screen("calibration", "Calibrazione", Icons.Default.Build)
 }
 
 @Composable
 fun MainScreen(navController: NavHostController, isExpanded: Boolean) {
-    val items = listOf(Screen.Oro, Screen.Diamanti, Screen.Laser, Screen.Batterie)
+    val items = listOf(Screen.Oro, Screen.FreeSale, Screen.Servizi, Screen.Gems)
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
@@ -169,9 +172,9 @@ fun MainScreen(navController: NavHostController, isExpanded: Boolean) {
 fun NavigationHost(navController: NavHostController) {
     NavHost(navController, startDestination = Screen.Oro.route) {
         composable(Screen.Oro.route) { GoldScreen() }
-        composable(Screen.Diamanti.route) { DiamondScreen() }
-        composable(Screen.Laser.route) { LaserScreen() }
-        composable(Screen.Batterie.route) { BatteryScreen() }
+        composable(Screen.FreeSale.route) { FreeSaleScreen() }
+        composable(Screen.Servizi.route) { ServicesScreen() }
+        composable(Screen.Gems.route) { GemsScreen() }
         composable(Screen.Admin.route) { 
             AdminScreen(
                 onBack = { navController.popBackStack() },
