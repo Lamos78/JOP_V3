@@ -37,4 +37,35 @@ class CipherServiceTest {
         assertEquals("X.XX", CipherService.encodeCost(0.0))
         assertEquals("X.XX", CipherService.encodeCost(0.00))
     }
+
+    @Test
+    fun `encodeStringAlpha correctly maps single digits`() {
+        assertEquals("X", CipherService.encodeStringAlpha("0"))
+        assertEquals("U", CipherService.encodeStringAlpha("1"))
+        assertEquals("D", CipherService.encodeStringAlpha("2"))
+        assertEquals("T", CipherService.encodeStringAlpha("3"))
+        assertEquals("Q", CipherService.encodeStringAlpha("4"))
+        assertEquals("C", CipherService.encodeStringAlpha("5"))
+        assertEquals("S", CipherService.encodeStringAlpha("6"))
+        assertEquals("$", CipherService.encodeStringAlpha("7"))
+        assertEquals("O", CipherService.encodeStringAlpha("8"))
+        assertEquals("N", CipherService.encodeStringAlpha("9"))
+    }
+
+    @Test
+    fun `getDualCipherDisplay returns both systems`() {
+        // 12.50 -> System1: DO.MX, System2: UD.CX
+        assertEquals("DO.MX (UD.CX)", CipherService.getDualCipherDisplay(12.50))
+    }
+
+    @Test
+    fun `decodeString correctly reverts System 1`() {
+        assertEquals("123.45", CipherService.decodeString("DOR.EM"))
+    }
+
+    @Test
+    fun `augmentStoredCipher adds second system to encoded string`() {
+        // If stored is "DO.MX" (12.50), it should become "DO.MX (UD.CX)"
+        assertEquals("DO.MX (UD.CX)", CipherService.augmentStoredCipher("DO.MX"))
+    }
 }

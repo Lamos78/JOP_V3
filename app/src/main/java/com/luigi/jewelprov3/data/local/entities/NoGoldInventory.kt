@@ -6,29 +6,36 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
- * Manages products for watches, silver, and brands.
+ * Manages products for watches, silver, and brands (No-Gold module).
  */
 @Entity(
     tableName = "no_gold_inventory",
-    indices = [Index(value = ["item_code"])]
+    indices = [
+        Index(value = ["fornitore", "codice_corto"], unique = true)
+    ]
 )
 data class NoGoldInventory(
-    @PrimaryKey
-    @ColumnInfo(name = "item_code")
-    val itemCode: String,
-    
-    @ColumnInfo(name = "supplier_id")
-    val supplierId: String,
-    
-    @ColumnInfo(name = "cost_net")
-    val costNet: Double, // Net invoice cost
-    
-    @ColumnInfo(name = "pricing_type")
-    val pricingType: PricingType,
-    
-    @ColumnInfo(name = "retail_price_official")
-    val retailPriceOfficial: Double, // Pre-calculated retail price
-    
-    @ColumnInfo(name = "stock_quantity")
-    val stockQuantity: Int
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
+
+    @ColumnInfo(name = "fornitore")
+    val fornitore: String,
+
+    @ColumnInfo(name = "codice_corto")
+    val codiceCorto: String,
+
+    @ColumnInfo(name = "prezzo_costo_cifrato")
+    val prezzoCostoCifrato: String, // Ciphered cost in System 1 (Legacy)
+
+    @ColumnInfo(name = "prezzo_pubblico")
+    val prezzoPubblico: Double, // Pre-calculated retail price (.00 suffix enforced in UI)
+
+    @ColumnInfo(name = "categoria")
+    val categoria: String,
+
+    @ColumnInfo(name = "quantita")
+    val quantita: Int,
+
+    @ColumnInfo(name = "last_update_timestamp")
+    val lastUpdateTimestamp: Long = System.currentTimeMillis()
 )

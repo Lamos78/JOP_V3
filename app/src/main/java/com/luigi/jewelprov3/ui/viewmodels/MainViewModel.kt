@@ -26,6 +26,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val noGoldInventory: StateFlow<List<NoGoldInventory>>
     val salesLedger: StateFlow<List<SalesLedger>>
 
+    // --- No-Gold Search State ---
+    private val _noGoldSearchResults = MutableStateFlow<List<NoGoldInventory>>(emptyList())
+    val noGoldSearchResults: StateFlow<List<NoGoldInventory>> = _noGoldSearchResults.asStateFlow()
+
+    private val _isSearching = MutableStateFlow(false)
+    val isSearching: StateFlow<Boolean> = _isSearching.asStateFlow()
+
     init {
         val db = AppDatabase.getInstance(application)
         val settings = SettingsRepository(application)
@@ -98,6 +105,60 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { repository.insertNoGoldItem(item) }
     }
 
+    fun importNoGoldFromCsv() {
+        viewModelScope.launch {
+            val context = getApplication<Application>().applicationContext
+            val items = com.luigi.jewelprov3.util.CsvImporter.parseNoGoldCsv(context)
+            
+            items.forEach { newItem ->
+                val existing = repository.getNoGoldItemBySupplierAndCode(newItem.fornitore, newItem.codiceCorto)
+                if (existing != null) {
+                    // Logic: Increment stock instead of ignoring or overwriting
+                    val totalQty = existing.quantita + newItem.quantita
+                    repository.updateNoGoldQuantity(existing.id, totalQty, System.currentTimeMillis())
+                } else {
+                    repository.insertNoGoldItem(newItem)
+                }
+            }
+        }
+    }
+
+    // --- No-Gold Module Operations ---
+    fun searchNoGoldItem(code: String) {
+        if (code.isBlank()) {
+            _noGoldSearchResults.value = emptyList()
+            return
+        }
+        viewModelScope.launch {
+            _isSearching.value = true
+            val results = repository.getNoGoldItemsByCode(code.uppercase())
+            _noGoldSearchResults.value = results
+            _isSearching.value = false
+        }
+    }
+
+    fun executeNoGoldSale(item: NoGoldInventory, finalPrice: Double) {
+        viewModelScope.launch {
+            // 1. Record the sale in the ledger
+            // We use the already ciphered cost from the inventory (System 1)
+            val sale = SalesLedger(
+                timestamp = System.currentTimeMillis(),
+                itemType = ItemType.NO_GOLD,
+                itemCodeRef = item.codiceCorto,
+                weightSold = null,
+                cipheredCostInternal = item.prezzoCostoCifrato,
+                finalPricePaid = finalPrice
+            )
+            repository.insertSale(sale)
+
+            // 2. Update stock
+            repository.sellNoGoldItem(item.id, 1)
+            
+            // 3. Refresh search results to show updated quantity
+            searchNoGoldItem(item.codiceCorto)
+        }
+    }
+
     // --- Sales Operations ---
     fun recordSale(
         itemType: ItemType,
@@ -122,5 +183,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun getCipherDisplay(cost: Double): String = CipherService.encodeCost(cost)
+    fun getCipherDisplay(cost: Double): String = CipherService.getDualCipherDisplay(cost)
+
+    /**
+     * Used for No-Gold items where the cost is already stored as a System 1 cipher.
+     */
+    fun getDualCipherFromStored(storedCipher: String): String = 
+        CipherService.augmentStoredCipher(storedCipher)
 }

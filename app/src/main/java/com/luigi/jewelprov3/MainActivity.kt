@@ -32,10 +32,10 @@ import com.luigi.jewelprov3.ui.screens.DiamondScreen
 import com.luigi.jewelprov3.ui.screens.GoldScreen
 import com.luigi.jewelprov3.ui.screens.LaserScreen
 import com.luigi.jewelprov3.ui.screens.v3.FreeSaleScreen
-import com.luigi.jewelprov3.ui.screens.v3.GemsScreen
-import com.luigi.jewelprov3.ui.screens.v3.ServicesScreen
 import com.luigi.jewelprov3.ui.theme.JewelProV3Theme
+import com.luigi.jewelprov3.ui.viewmodels.MainViewModel
 import com.luigi.jewelprov3.util.CalibrationScreen
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 class MainActivity : ComponentActivity() {
 
@@ -170,13 +170,15 @@ fun MainScreen(navController: NavHostController, isExpanded: Boolean) {
 
 @Composable
 fun NavigationHost(navController: NavHostController) {
+    val viewModel: MainViewModel = viewModel()
     NavHost(navController, startDestination = Screen.Oro.route) {
-        composable(Screen.Oro.route) { GoldScreen() }
-        composable(Screen.FreeSale.route) { FreeSaleScreen() }
-        composable(Screen.Servizi.route) { ServicesScreen() }
-        composable(Screen.Gems.route) { GemsScreen() }
+        composable(Screen.Oro.route) { GoldScreen(viewModel) }
+        composable(Screen.FreeSale.route) { FreeSaleScreen(viewModel) }
+        composable(Screen.Servizi.route) { BatteryScreen(viewModel) }
+        composable(Screen.Gems.route) { DiamondScreen() }
         composable(Screen.Admin.route) { 
             AdminScreen(
+                viewModel = viewModel,
                 onBack = { navController.popBackStack() },
                 onNavigateToCalibration = { navController.navigate(Screen.Calibration.route) }
             ) 

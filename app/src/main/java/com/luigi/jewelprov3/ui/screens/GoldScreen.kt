@@ -1,6 +1,5 @@
 package com.luigi.jewelprov3.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -48,11 +47,11 @@ fun GoldScreen(viewModel: MainViewModel = viewModel()) {
 
     // Sync rounding mode with Admin setting automatically
     LaunchedEffect(defaultRoundingStr) {
-        roundingMode = try { RoundingMode.valueOf(defaultRoundingStr) } catch(e: Exception) { RoundingMode.PSYCHO_09 }
+        roundingMode = try { RoundingMode.valueOf(defaultRoundingStr) } catch(_: Exception) { RoundingMode.PSYCHO_09 }
     }
 
     var resultPrice by remember { mutableStateOf<Double?>(null) }
-    var resultInternalCost by remember { mutableStateOf(0.0) }
+    var resultInternalCost by remember { mutableDoubleStateOf(0.0) }
     var cipherResult by remember { mutableStateOf("") }
 
     val coreCodes = remember { GoldCalculator.CORE_MANUFACTURES.keys.toList() }
@@ -220,7 +219,11 @@ fun GoldScreen(viewModel: MainViewModel = viewModel()) {
                     }
                     
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text("ID: $cipherResult", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+                    Text(
+                        text = "ID: $cipherResult", 
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 18.sp), 
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                    )
                 }
             }
         }

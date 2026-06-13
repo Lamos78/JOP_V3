@@ -37,10 +37,27 @@ class JewelRepository(
 
     // --- NO-GOLD INVENTORY ---
     fun getAllNoGoldItems(): Flow<List<NoGoldInventory>> = noGoldDao.getAllItems()
-    suspend fun getNoGoldItemByCode(code: String): NoGoldInventory? = noGoldDao.getItemByCode(code)
-    suspend fun insertNoGoldItem(item: NoGoldInventory) = noGoldDao.insertItem(item)
-    suspend fun updateNoGoldStock(item: NoGoldInventory) = noGoldDao.updateStock(item)
-    suspend fun deleteNoGoldItem(item: NoGoldInventory) = noGoldDao.deleteItem(item)
+    
+    suspend fun getNoGoldItemsByCode(code: String): List<NoGoldInventory> = 
+        noGoldDao.getItemsByCode(code)
+        
+    suspend fun getNoGoldItemBySupplierAndCode(fornitore: String, code: String): NoGoldInventory? =
+        noGoldDao.getItemBySupplierAndCode(fornitore, code)
+
+    suspend fun insertNoGoldItem(item: NoGoldInventory): Long = 
+        noGoldDao.insertItem(item)
+        
+    suspend fun updateNoGoldItem(item: NoGoldInventory) = 
+        noGoldDao.updateItem(item)
+
+    suspend fun updateNoGoldQuantity(id: Long, quantity: Int, timestamp: Long) =
+        noGoldDao.updateQuantity(id, quantity, timestamp)
+
+    suspend fun sellNoGoldItem(id: Long, quantityToSell: Int) =
+        noGoldDao.sellItem(id, quantityToSell)
+
+    suspend fun deleteNoGoldItem(item: NoGoldInventory) = 
+        noGoldDao.deleteItem(item)
 
 
     // --- SALES LEDGER (Unified) ---

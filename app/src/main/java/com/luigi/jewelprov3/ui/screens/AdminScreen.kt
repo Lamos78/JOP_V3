@@ -17,12 +17,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.luigi.jewelprov3.data.local.entities.FixedCost
+import com.luigi.jewelprov3.domain.calculators.CipherService
 import com.luigi.jewelprov3.ui.theme.TiffanyBlue
 import com.luigi.jewelprov3.ui.viewmodels.MainViewModel
 import com.luigi.jewelprov3.util.BackupManager
-import com.luigi.jewelprov3.util.CsvExporter
 import kotlinx.coroutines.launch
+import java.util.Date
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -39,11 +39,10 @@ fun AdminScreen(
     val salesLedger by viewModel.salesLedger.collectAsState()
     val goldFixing by viewModel.goldFixing.collectAsState()
     
-    // Temporary mocked states for compilation (will be replaced by Ledger-based analytics)
+    // Total Revenue from ledger
     val totalRevenue = remember(salesLedger) { salesLedger.sumOf { it.finalPricePaid } }
-    val totalCosts = 0.0 // To be derived from ledger or specific cost table if reintroduced
+    val totalCosts = 0.0 // To be derived from ledger costs if applicable
     
-    var showAddDialog by remember { mutableStateOf(false) }
     var showPinDialog by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -61,8 +60,14 @@ fun AdminScreen(
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(onClick = { 
+                        viewModel.importNoGoldFromCsv()
+                        Toast.makeText(context, "Importazione Magazzino No-Oro completata", Toast.LENGTH_SHORT).show()
+                    }) {
+                        Text("Importa Magazzino")
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(onClick = { 
                         scope.launch {
-                            // Temporary: No export during refactor transition
                             Toast.makeText(context, "Export temporaneamente disabilitato durante il refactor", Toast.LENGTH_SHORT).show()
                         }
                     }) {
@@ -70,11 +75,6 @@ fun AdminScreen(
                     }
                 }
             )
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { showAddDialog = true }, containerColor = TiffanyBlue) {
-                Icon(Icons.Default.Add, contentDescription = "Aggiungi Costo")
-            }
         }
     ) { padding ->
         Column(
@@ -89,13 +89,7 @@ fun AdminScreen(
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 AdminSummaryCard(
-                    title = "Totale Costi",
-                    amount = totalCosts,
-                    cipher = viewModel.getCipherDisplay(totalCosts),
-                    modifier = Modifier.weight(1f)
-                )
-                AdminSummaryCard(
-                    title = "Vendite Batterie",
+                    title = "Totale Vendite",
                     amount = totalRevenue,
                     cipher = viewModel.getCipherDisplay(totalRevenue),
                     modifier = Modifier.weight(1f)
@@ -144,7 +138,7 @@ fun AdminScreen(
             Spacer(modifier = Modifier.height(32.dp))
 
             Text(
-                text = "Costi Fissi",
+                text = "Registro Vendite",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -163,7 +157,8 @@ fun AdminScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("${sale.itemType}: ${sale.itemCodeRef ?: "N/A"}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-                                Text("Prezzo: €${sale.finalPricePaid} | Cipher: ${sale.cipheredCostInternal}", style = MaterialTheme.typography.bodyMedium, color = TiffanyBlue)
+                                val dualCipher = CipherService.augmentStoredCipher(sale.cipheredCostInternal)
+                                Text("Prezzo: €${sale.finalPricePaid} | Cipher: $dualCipher", style = MaterialTheme.typography.bodyMedium, color = TiffanyBlue)
                             }
                         }
                     }
@@ -201,11 +196,6 @@ fun AdminScreen(
                 }
             }
         }
-    }
-
-    if (showAddDialog) {
-        // Temporary disabled during refactor as FixedCost entity was removed for unified Ledger
-        showAddDialog = false
     }
 
     if (showPinDialog) {
@@ -273,50 +263,4 @@ fun AdminSummaryCard(title: String, amount: Double, cipher: String, modifier: Mo
             Text("Cipher: $cipher", style = MaterialTheme.typography.bodySmall, color = TiffanyBlue)
         }
     }
-}
-
-@Composable
-fun FixedCostRow(cost: FixedCost, cipher: String, onDelete: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(cost.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-                Text("Costo Cifrato: $cipher", style = MaterialTheme.typography.bodyMedium, color = TiffanyBlue)
-            }
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = "Elimina", tint = MaterialTheme.colorScheme.error)
-            }
-        }
-    }
-}
-
-@Composable
-fun AddFixedCostDialog(onDismiss: () -> Unit, onConfirm: (String, Double) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var amount by remember { mutableStateOf("") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Nuovo Costo Fisso") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nome") })
-                OutlinedTextField(value = amount, onValueChange = { amount = it }, label = { Text("Importo") })
-            }
-        },
-        confirmButton = {
-            Button(onClick = { 
-                val valAmount = amount.replace(",", ".").toDoubleOrNull() ?: 0.0
-                onConfirm(name, valAmount) 
-            }) {
-                Text("Aggiungi")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Annulla") }
-        }
-    )
 }
